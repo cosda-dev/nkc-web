@@ -1,0 +1,51 @@
+{
+  "id": "RC://nkc.web.v1.0.0-rc",
+  "version": "1.0.0-rc",
+  "tier": "web",
+  "engine": "nkc-web",
+  "runtime": "WebGPU + Wasm + SAB",
+  "status": "RELEASE_CANDIDATE",
+  "targets": [
+    "wasm32-are-web",
+    "wasm32-are-hace"
+  ],
+  "features": [
+    "continuous_gpu_runtime",
+    "morton_radix_sort",
+    "lbvh_rope",
+    "stackless_traversal",
+    "lod",
+    "async_overlap",
+    "multi_step_kernel",
+    "benchmark_harness",
+    "avs_profile_loader",
+    "ci_cd_github_actions"
+  ],
+  "artifacts": [
+    "www/renderer.js",
+    "www/bootstrap.js",
+    "www/hacetime_worker.js",
+    "www/benchmark.js",
+    "www/profile_loader.js",
+    "www/dev_server.js",
+    "www/profiles/media-m3d/profile.ail",
+    "src/lib.rs",
+    "target-specs/wasm32-are-web.json",
+    "target-specs/wasm32-are-hace.json",
+    ".github/workflows/build.yml",
+    "manifest.ail"
+  ],
+  "build_pending": [
+    "www/pkg/hacetime_bg.wasm",
+    "www/pkg/hacetime.js"
+  ],
+  "canon_conditions": [
+    "github_actions_build_passing",
+    "wasm_build_verified",
+    "benchmark_100k_fps_gte_60",
+    "benchmark_300k_fps_gte_40",
+    "no_memory_leak_30min",
+    "gpu_frame_time_lt_40ms"
+  ],
+  "issued_at": "2026-04-07T00:00:00+07:00"
+}

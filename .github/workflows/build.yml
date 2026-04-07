@@ -1,0 +1,185 @@
+name: NKC-Web v1 — Build & Deploy
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-C target-feature=+atomics,+bulk-memory,+mutable-globals"
+
+jobs:
+  # ─────────────────────────────────────────────
+  # JOB 1: Build hacetime.wasm (ARE Web target)
+  # ─────────────────────────────────────────────
+  build-wasm:
+    name: Build Wasm (wasm32-are-web)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Rust nightly
+        uses: dtolnay/rust-toolchain@nightly
+        with:
+          targets: wasm32-unknown-unknown
+          components: rust-src
+
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            /tmp/hacetime-wasm
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+
+      - name: Install wasm-bindgen-cli
+        run: cargo install wasm-bindgen-cli --locked
+
+      - name: Build hacetime (wasm32-unknown-unknown)
+        run: |
+          CARGO_TARGET_DIR=/tmp/hacetime-wasm \
+          cargo build \
+            --manifest-path engine/rr/infra/core/hacetime/Cargo.toml \
+            --target wasm32-unknown-unknown \
+            --features web
+
+      - name: Run wasm-bindgen
+        run: |
+          mkdir -p engine/hace/kernel/nkc-web/www/pkg
+          wasm-bindgen \
+            --target web \
+            --out-dir engine/hace/kernel/nkc-web/www/pkg \
+            /tmp/hacetime-wasm/wasm32-unknown-unknown/debug/hacetime.wasm
+
+      - name: Verify pkg output
+        run: |
+          ls -la engine/hace/kernel/nkc-web/www/pkg/
+          test -f engine/hace/kernel/nkc-web/www/pkg/hacetime.js
+          test -f engine/hace/kernel/nkc-web/www/pkg/hacetime_bg.wasm
+          echo "✅ wasm-bindgen output verified"
+
+      - name: Upload pkg artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nkc-web-pkg
+          path: engine/hace/kernel/nkc-web/www/pkg/
+          retention-days: 7
+
+  # ─────────────────────────────────────────────
+  # JOB 2: Build nkc-web Rust crate (host)
+  # ─────────────────────────────────────────────
+  build-crate:
+    name: Build nkc-web crate (host)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Rust nightly
+        uses: dtolnay/rust-toolchain@nightly
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target/
+          key: ${{ runner.os }}-crate-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Build kernel crate
+        run: |
+          cargo build \
+            --manifest-path engine/hace/kernel/nkc-web/Cargo.toml
+
+      - name: Clippy (lint)
+        run: |
+          cargo clippy \
+            --manifest-path engine/hace/kernel/nkc-web/Cargo.toml \
+            -- -D warnings
+
+  # ─────────────────────────────────────────────
+  # JOB 3: Deploy to GitHub Pages
+  # ─────────────────────────────────────────────
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build-wasm
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download pkg artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: nkc-web-pkg
+          path: engine/hace/kernel/nkc-web/www/pkg/
+
+      - name: Prepare dist folder
+        run: |
+          mkdir -p dist
+          cp -r engine/hace/kernel/nkc-web/www/. dist/
+          # Inject COOP/COEP via _headers (Netlify compat) and .htaccess
+          cat > dist/_headers <<'EOF'
+          /*
+            Cross-Origin-Opener-Policy: same-origin
+            Cross-Origin-Embedder-Policy: require-corp
+            Cross-Origin-Resource-Policy: same-origin
+          EOF
+
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
+          commit_message: "deploy: nkc-web v1 rc [${{ github.sha }}]"
+
+  # ─────────────────────────────────────────────
+  # JOB 4: Release tag (on version tag push)
+  # ─────────────────────────────────────────────
+  release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    needs: [build-wasm, build-crate]
+    if: startsWith(github.ref, 'refs/tags/nkc-web-v')
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download pkg
+        uses: actions/download-artifact@v4
+        with:
+          name: nkc-web-pkg
+          path: pkg/
+
+      - name: Zip dist
+        run: |
+          zip -r nkc-web-${{ github.ref_name }}.zip pkg/ \
+            engine/hace/kernel/nkc-web/www/index.html \
+            engine/hace/kernel/nkc-web/www/bootstrap.js \
+            engine/hace/kernel/nkc-web/www/renderer.js \
+            engine/hace/kernel/nkc-web/www/hacetime_worker.js \
+            engine/hace/kernel/nkc-web/www/profile_loader.js \
+            engine/hace/kernel/nkc-web/www/dev_server.js \
+            engine/hace/kernel/nkc-web/CHANGELOG.md \
+            engine/hace/kernel/nkc-web/release.json
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: "NKC-Web ${{ github.ref_name }}"
+          body_path: engine/hace/kernel/nkc-web/CHANGELOG.md
+          files: nkc-web-${{ github.ref_name }}.zip
+          prerelease: ${{ contains(github.ref_name, '-rc') }}

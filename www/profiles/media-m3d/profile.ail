@@ -1,0 +1,22 @@
+header:
+  id: HACEX://avs.profile.media-m3d.v1
+  intent: RENDER_EXPERIENCE
+  status: ACTIVE
+  locale: vi-85
+
+profile:
+  name: hacex-media-m3d
+  kind: flutter_wrapper_hybrid
+  target_surface: host-web
+  runtime_core: "hace-omina-m3d-runtime (rust)"
+  runtime: omina
+
+bindings:
+  delta_endpoint: "ws://127.0.0.1:8081"
+  decode: cbme
+
+features:
+  - graph_render
+  - authority_overlay
+  - avatar_presence
+  - realtime_delta

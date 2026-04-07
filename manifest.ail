@@ -1,0 +1,145 @@
+---
+# NKC-WEB v1 RC — MANIFEST
+# AIL: Alliance Intent Language
+# Lists all CEP/CAP artifacts sealed in this release
+---
+
+id: RC://nkc.web.v1.0.0-rc.manifest
+type: artifact-manifest
+engine: nkc-web
+version: 1.0.0-rc
+issued_at: "2026-04-07T00:00:00+07:00"
+
+---
+
+## ARTIFACT LIST (CAP/CEP)
+
+artifacts:
+
+  # ── Wasm / CEP ──────────────────────────────
+  - id: CEP://hacetime.wasm.are-web.v1rc
+    type: CEP
+    ext: .wasm
+    path: www/pkg/hacetime_bg.wasm
+    target: wasm32-are-web
+    build_from: engine/rr/infra/core/hacetime
+    features: "+atomics,+bulk-memory,+mutable-globals"
+    status: BUILD_PENDING
+    note: "wasm-bindgen output — run build_hacetime_wasm.sh to generate"
+
+  - id: CEP://hacetime.js.are-web.v1rc
+    type: CEP
+    ext: .js
+    path: www/pkg/hacetime.js
+    target: wasm32-are-web
+    status: BUILD_PENDING
+    note: "wasm-bindgen JS glue — generated alongside hacetime_bg.wasm"
+
+  # ── Web Surface (ASO) ───────────────────────
+  - id: CAP://nkc-web.renderer.v1rc
+    type: CAP
+    ext: .js
+    path: www/renderer.js
+    role: GPU compute + render pipeline (WGSL inline)
+    status: SEALED
+    size_lines: 1002
+    includes:
+      - Morton Encoding WGSL
+      - Radix Sort LSD WGSL
+      - LBVH Build WGSL
+      - Rope Stackless WGSL
+      - Force Pass WGSL
+      - Integrate WGSL
+      - Render Pipeline WGSL
+
+  - id: CAP://nkc-web.bootstrap.v1rc
+    type: CAP
+    ext: .js
+    path: www/bootstrap.js
+    role: Worker orchestration + AVS profile loader + bench HUD init
+    status: SEALED
+
+  - id: CAP://nkc-web.hacetime-worker.v1rc
+    type: CAP
+    ext: .js
+    path: www/hacetime_worker.js
+    role: Hacetime SAB bridge + RMB init + sim loop
+    status: SEALED
+
+  - id: CAP://nkc-web.benchmark.v1rc
+    type: CAP
+    ext: .js
+    path: www/benchmark.js
+    role: FPS counter + GPU timestamp harness + session report
+    status: SEALED
+
+  - id: CAP://nkc-web.profile-loader.v1rc
+    type: CAP
+    ext: .js
+    path: www/profile_loader.js
+    role: AVS profile.ail loader
+    status: SEALED
+
+  - id: CAP://nkc-web.dev-server.v1rc
+    type: CAP
+    ext: .js
+    path: www/dev_server.js
+    role: COOP/COEP dev server (Node 18+)
+    status: SEALED
+
+  # ── AVS Profile ─────────────────────────────
+  - id: CAP://avs.profile.media-m3d.v1
+    type: CAP
+    ext: .ail
+    path: www/profiles/media-m3d/profile.ail
+    role: AVS surface profile (omina runtime, ws delta)
+    status: SEALED
+
+  # ── Kernel Crate ────────────────────────────
+  - id: CAP://nkc-web.kernel.lib.v1rc
+    type: CAP
+    ext: .rs
+    path: src/lib.rs
+    role: NkcWebKernel + WebProfile (NkcCapabilityProfile)
+    status: SEALED
+    depends: rr_nkc_core@NKC-1.5.0
+
+  # ── ARE Target Specs ────────────────────────
+  - id: CAP://target.wasm32-are-web.v1rc
+    type: CAP
+    ext: .json
+    path: target-specs/wasm32-are-web.json
+    role: Custom LLVM target spec for browser tier
+    status: SEALED
+
+  - id: CAP://target.wasm32-are-hace.v1rc
+    type: CAP
+    ext: .json
+    path: target-specs/wasm32-are-hace.json
+    role: Custom LLVM target spec for device/Rosa tier
+    status: SEALED
+
+  # ── CI/CD ───────────────────────────────────
+  - id: CAP://nkc-web.cicd.build.v1rc
+    type: CAP
+    ext: .yml
+    path: .github/workflows/build.yml
+    role: GitHub Actions build + deploy pipeline
+    status: SEALED
+
+---
+
+## SEAL STATUS
+
+seal:
+  id: RC://nkc.web.v1.0.0-rc
+  artifacts_total: 13
+  artifacts_sealed: 11
+  artifacts_build_pending: 2
+  note: >
+    hacetime.wasm + hacetime.js = BUILD_PENDING (run build_hacetime_wasm.sh).
+    Toan bo artifacts khac da SEALED. San sang nang len .canon sau khi build verified.
+
+---
+# END MANIFEST — RC://nkc.web.v1.0.0-rc | 2026-04-07
+---

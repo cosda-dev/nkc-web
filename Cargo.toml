@@ -1,0 +1,11 @@
+[package]
+name = "hace-kernel-nkc-web"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "hace_kernel_nkc_web"
+path = "src/lib.rs"
+
+[dependencies]
+rr-nkc-core = { path = "../../../rr/infra/core/kernel/nkc-core" }
